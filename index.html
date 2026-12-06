@@ -121,7 +121,7 @@
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      gap: 10px;
+      gap: 14px;
       flex-wrap: wrap;
       font-size: 14px;
     }
@@ -148,7 +148,46 @@
       color: var(--page-text);
       opacity: 1;
     }
-    #darkModeSwitch { cursor: pointer; margin: 0; }
+    #darkModeSwitch, #apiSettingsToggle { cursor: pointer; margin: 0; }
+
+    /* ===== COLAB API CONFIG BAR ===== */
+    #api-config-bar {
+      width: min(var(--rn-max), calc(100% - 8px));
+      margin: 12px auto 0;
+      padding: 14px 18px;
+      border: 1px solid var(--page-border-soft);
+      border-radius: var(--rn-radius);
+      background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .03));
+      display: none;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #api-config-bar.is-open { display: flex; }
+    #api-config-bar input {
+      flex: 1 1 240px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    #save-api-btn {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #api-status-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: #22c55e;
+    }
+    #api-status-badge.missing { color: #f59e0b; }
 
     /* ===== MAIN CARD ===== */
     #main {
@@ -240,7 +279,7 @@
       gap: 20px;
     }
 
-    #url, .form-control, input[type="text"], input[type="email"], textarea, select {
+    #url, .form-control, input[type="text"], input[type="password"], input[type="email"], textarea, select {
       width: 100%;
       border: 1px solid var(--page-border-soft);
       border-radius: 18px;
@@ -259,23 +298,24 @@
       color: var(--page-muted);
     }
     body:not(.dark-mode) #url, body:not(.dark-mode) .form-control,
-    body:not(.dark-mode) input[type="text"], body:not(.dark-mode) input[type="email"],
-    body:not(.dark-mode) textarea, body:not(.dark-mode) select,
-    body:not(.dark-mode) #format, body:not(.dark-mode) #mp3-quality,
-    body:not(.dark-mode) #mp4-quality {
+    body:not(.dark-mode) input[type="text"], body:not(.dark-mode) input[type="password"],
+    body:not(.dark-mode) input[type="email"], body:not(.dark-mode) textarea,
+    body:not(.dark-mode) select, body:not(.dark-mode) #format,
+    body:not(.dark-mode) #mp3-quality, body:not(.dark-mode) #mp4-quality {
       border-color: rgba(15, 23, 42, .12);
       background: #ffffff;
       box-shadow: 0 1px 2px rgba(15, 23, 42, .03), inset 0 1px 0 rgba(255, 255, 255, .95);
     }
     body.dark-mode #url, body.dark-mode .form-control, body.dark-mode input[type="text"],
-    body.dark-mode input[type="email"], body.dark-mode textarea, body.dark-mode select,
-    body.dark-mode #format, body.dark-mode #mp3-quality, body.dark-mode #mp4-quality {
+    body.dark-mode input[type="password"], body.dark-mode input[type="email"],
+    body.dark-mode textarea, body.dark-mode select, body.dark-mode #format,
+    body.dark-mode #mp3-quality, body.dark-mode #mp4-quality {
       background: var(--page-input);
       color: var(--page-text);
       border-color: var(--page-border-soft);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
-    #url:focus, .form-control:focus, input[type="text"]:focus,
+    #url:focus, .form-control:focus, input[type="text"]:focus, input[type="password"]:focus,
     input[type="email"]:focus, textarea:focus, select:focus {
       outline: none;
       border-color: rgba(34, 197, 94, .45);
@@ -343,11 +383,6 @@
       opacity: .92;
       transform: translateY(-1px);
     }
-    #home-button {
-      border-color: var(--page-border);
-      background: rgba(255, 255, 255, .05);
-      box-shadow: none;
-    }
     #convert-button {
       font-size: 16px;
       width: auto;
@@ -371,7 +406,7 @@
     .loading-spinner {
       border: 4px solid rgba(255, 255, 255, .5);
       border-radius: 50%;
-      border-top: 4px solid #000;
+      border-top: 4px solid #22c55e;
       width: 40px;
       height: 40px;
       animation: spin 1s linear infinite;
@@ -387,8 +422,55 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
+    }
+    .result-list {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 6px 0 12px;
+      text-align: left;
+    }
+    .result-item {
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--page-border-soft);
+      background: var(--page-panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .result-item-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--page-text);
+      word-break: break-word;
+      flex: 1 1 260px;
+    }
+    .result-item-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #fff !important;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+    }
+    .pill-btn.secondary {
+      background: rgba(147, 51, 234, .85);
     }
 
     /* ===== UTILITY ===== */
@@ -397,8 +479,8 @@
 
     /* ===== RESPONSIVE ===== */
     @media only screen and (max-width: 980px) {
-      body > header { width: calc(100% - 8px); }
-      #main, #contact-form, .message { width: 100%; }
+      body > header, #api-config-bar { width: calc(100% - 8px); }
+      #main { width: 100%; }
     }
 
     @media only screen and (max-width: 780px) {
@@ -412,11 +494,10 @@
       }
       body > header > a { justify-content: center; }
       .menu { justify-content: center; }
-      header .menu a, header .menu p { flex: 0 0 auto; }
       #main { padding: 38px 18px 24px; border-radius: 8px; }
       #main h1#title { font-size: 1.75rem; }
       #main .tagline { font-size: 1rem; line-height: 1.55; }
-      #main #form { max-width: 100%; padding: 8px 0 0; margin-block: 24px; border-radius: 0; min-height: 360px; gap: 16px; }
+      #main #form { max-width: 100%; padding: 8px 0 0; margin-block: 24px; min-height: 360px; gap: 16px; }
       #form-idle { width: 90vw; gap: 16px; }
       #form-idle #url, #main #form #url {
         width: 90% !important;
@@ -436,24 +517,18 @@
       }
       #quality-selector > div:first-child { width: calc(42% - 6px); flex: 0 1 calc(42% - 6px); }
       #quality-selector > div:last-child { width: calc(58% - 6px); flex: 1 1 calc(58% - 6px); }
-      #quality-selector p { margin-bottom: 6px; }
       #convert-button { min-height: 50px; width: 100%; }
       #form-result { align-items: stretch; }
       #result-actions { gap: 12px; }
       #result-actions > * { width: 100%; }
-      #download-button, #home-button, #convert-button, #donate-button, #trim-button,
-      .btn-dark, input[type="submit"].btn, input[type="submit"].btn-dark { width: 100%; }
-      body > header, #main, #contact-form, .contact-form, .message { box-shadow: none !important; }
     }
 
     @media only screen and (max-width: 520px) {
       #main #form { min-height: 340px; }
       #quality-selector { gap: 10px; }
-      #quality-selector > div { width: calc(50% - 5px); flex: 1 1 calc(50% - 5px); }
       #form-idle #url, #main #form #url {
         width: 92% !important;
         max-width: 92% !important;
-        margin-inline: auto !important;
         min-height: 50px;
         padding: 22px 18px !important;
         font-size: 18px !important;
@@ -467,14 +542,23 @@
 
   <!-- ===== HEADER ===== -->
   <header>
-    <a href="/">
+    <a href="./">
       <img alt="Y2Mate" id="logo" src="https://raw.githubusercontent.com/igiteam/y2mate/6f16057cc8a7299d107df45b7f0681b40ca1cf3f/logo.svg" width="200" height="50" fetchpriority="high">
     </a>
     <div class="menu">
-      <a href="/">Home</a>
+      <a href="./">Home</a>
+      <p id="apiSettingsToggle" aria-label="Configure Colab API">Colab API ⚙</p>
       <p id="darkModeSwitch" aria-label="Switch to light mode">Light Mode ☼</p>
     </div>
   </header>
+
+  <!-- ===== COLAB API BAR ===== -->
+  <div id="api-config-bar">
+    <input id="colab-api-url" type="url" placeholder="Colab Tunnel URL (e.g. https://xxxx.trycloudflare.com)">
+    <input id="colab-api-key" type="password" placeholder="API Secret Key (default: igi1-secret-key)">
+    <button id="save-api-btn" type="button">Save API</button>
+    <span id="api-status-badge" class="missing">Not configured</span>
+  </div>
 
   <!-- ===== MAIN ===== -->
   <div id="main">
@@ -484,19 +568,20 @@
     <div data-state="idle" id="form">
       <!-- IDLE STATE -->
       <div class="form-state is-active" id="form-idle">
-        <input autocapitalize="none" autocomplete="off" id="url" inputmode="url" placeholder="Paste YouTube URL..." spellcheck="false" type="url">
+        <input autocapitalize="none" autocomplete="off" id="url" inputmode="url" placeholder="Paste YouTube video or playlist URL..." spellcheck="false" type="url">
         <div id="quality-selector">
           <div id="format-box">
             <p>Format</p>
             <select aria-label="format" id="format">
               <option value="1" selected>MP4</option>
               <option value="0">MP3</option>
+              <option value="2">Both (MP3 + MP4)</option>
             </select>
           </div>
           <div id="mp3" style="display: none;">
             <p>MP3 quality</p>
             <select aria-label="mp3-quality" id="mp3-quality">
-              <option value="320">320k (highest)</option>
+              <option value="320" selected>320k (highest)</option>
               <option value="256">256k</option>
               <option value="192">192k</option>
               <option value="128">128k</option>
@@ -505,13 +590,13 @@
             </select>
           </div>
           <div id="mp4" style="display: block;">
-            <p>MP4 quality</p>
+            <p>MP4 quality / upscale</p>
             <select aria-label="mp4-quality" id="mp4-quality">
-              <option value="1080" selected>1080p (highest)</option>
-              <option value="720">720p</option>
-              <option value="480">480p</option>
-              <option value="360">360p</option>
-              <option value="240">240p</option>
+              <option value="none" selected>Original Best (QuickTime MP4)</option>
+              <option value="1080p">1080p</option>
+              <option value="4k">4K</option>
+              <option value="2x">2x Upscale</option>
+              <option value="ai_smooth">AI Smooth 2x</option>
             </select>
           </div>
         </div>
@@ -520,8 +605,8 @@
 
       <!-- LOADING STATE -->
       <div aria-busy="true" aria-live="polite" class="form-state" id="form-loading">
-        <p id="status-text">Preparing your download</p>
-        <p class="progress-message" id="progress">Downloading...</p>
+        <p id="status-text">Connecting to Google Colab</p>
+        <p class="progress-message" id="progress">Queuing job...</p>
         <div aria-hidden="true" class="loading-spinner" id="loading-spinner"></div>
       </div>
 
@@ -537,6 +622,13 @@
 
       // ---- DOM refs ----
       var darkModeSwitch = document.getElementById('darkModeSwitch');
+      var apiSettingsToggle = document.getElementById('apiSettingsToggle');
+      var apiConfigBar = document.getElementById('api-config-bar');
+      var colabApiUrlInput = document.getElementById('colab-api-url');
+      var colabApiKeyInput = document.getElementById('colab-api-key');
+      var saveApiBtn = document.getElementById('save-api-btn');
+      var apiStatusBadge = document.getElementById('api-status-badge');
+
       var formatSelect = document.getElementById('format');
       var mp3Div = document.getElementById('mp3');
       var mp4Div = document.getElementById('mp4');
@@ -550,6 +642,53 @@
       var statusText = document.getElementById('status-text');
       var progressText = document.getElementById('progress');
 
+      var pollTimer = null;
+
+      // ---- Colab API Config Persistence ----
+      function loadApiConfig() {
+        var search = new URLSearchParams(window.location.search);
+        var paramApi = search.get('api');
+        var paramKey = search.get('key');
+        if (paramApi) localStorage.setItem('colab_api_url', paramApi.trim().replace(/\/+$/, ''));
+        if (paramKey) localStorage.setItem('colab_api_key', paramKey.trim());
+
+        var savedUrl = localStorage.getItem('colab_api_url') || window.__API_BASE__ || '';
+        var savedKey = localStorage.getItem('colab_api_key') || 'igi1-secret-key';
+        colabApiUrlInput.value = savedUrl;
+        colabApiKeyInput.value = savedKey;
+        updateApiBadge(savedUrl);
+
+        if (!savedUrl) {
+          apiConfigBar.classList.add('is-open');
+        }
+      }
+
+      function updateApiBadge(url) {
+        if (url) {
+          apiStatusBadge.textContent = 'Connected: ' + url;
+          apiStatusBadge.classList.remove('missing');
+        } else {
+          apiStatusBadge.textContent = 'Paste Colab Tunnel URL above';
+          apiStatusBadge.classList.add('missing');
+        }
+      }
+
+      apiSettingsToggle.addEventListener('click', function() {
+        apiConfigBar.classList.toggle('is-open');
+      });
+
+      saveApiBtn.addEventListener('click', function() {
+        var cleanedUrl = colabApiUrlInput.value.trim().replace(/\/+$/, '');
+        var cleanedKey = colabApiKeyInput.value.trim() || 'igi1-secret-key';
+        localStorage.setItem('colab_api_url', cleanedUrl);
+        localStorage.setItem('colab_api_key', cleanedKey);
+        colabApiUrlInput.value = cleanedUrl;
+        updateApiBadge(cleanedUrl);
+        if (cleanedUrl) {
+          apiConfigBar.classList.remove('is-open');
+        }
+      });
+
       // ---- Dark mode toggle ----
       darkModeSwitch.addEventListener('click', function() {
         document.body.classList.toggle('dark-mode');
@@ -558,12 +697,15 @@
         darkModeSwitch.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
       });
 
-      // ---- Format toggle (MP3 / MP4) ----
+      // ---- Format toggle (MP3 / MP4 / Both) ----
       function updateFormatVisibility() {
         var val = formatSelect.value;
         if (val === '0') {
           mp3Div.style.display = 'block';
           mp4Div.style.display = 'none';
+        } else if (val === '2') {
+          mp3Div.style.display = 'block';
+          mp4Div.style.display = 'block';
         } else {
           mp3Div.style.display = 'none';
           mp4Div.style.display = 'block';
@@ -586,86 +728,140 @@
         }
       }
 
-      // ---- Extract YouTube ID from URL ----
-      function extractVideoId(input) {
-        if (!input) return null;
-        input = input.trim();
-        // If it's just an ID (11 chars), return as-is
-        if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
-        // Try various YouTube URL patterns
-        var patterns = [
-          /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/v\/)([a-zA-Z0-9_-]{11})/,
-          /[?&]v=([a-zA-Z0-9_-]{11})/
-        ];
-        for (var i = 0; i < patterns.length; i++) {
-          var m = input.match(patterns[i]);
-          if (m) return m[1];
+      function escapeHtml(str) {
+        var d = document.createElement('div');
+        d.textContent = str || '';
+        return d.innerHTML;
+      }
+
+      // ---- Extract YouTube ID or Playlist from URL ----
+      function normalizeInputUrl(input) {
+        input = (input || '').trim();
+        if (/^[a-zA-Z0-9_-]{11}$/.test(input)) {
+          return 'https://www.youtube.com/watch?v=' + input;
         }
-        return null;
+        return input;
       }
 
-      // ---- Build full YouTube URL from ID ----
-      function buildUrl(id) {
-        return 'https://www.youtube.com/watch?v=' + id;
+      // ---- Poll Colab Job Status ----
+      function pollColabJob(apiBase, apiKey, jobId) {
+        if (pollTimer) clearInterval(pollTimer);
+
+        pollTimer = setInterval(function() {
+          fetch(apiBase + '/api/status/' + encodeURIComponent(jobId), {
+            headers: { 'x-api-key': apiKey }
+          })
+          .then(function(res) {
+            if (!res.ok) throw new Error('Status check failed (HTTP ' + res.status + ')');
+            return res.json();
+          })
+          .then(function(job) {
+            statusText.textContent = 'Job #' + job.id + ' (' + job.status.toUpperCase() + ')';
+            progressText.textContent = job.message || 'Processing in Google Colab...';
+
+            if (job.status === 'completed') {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              showResults(job);
+            } else if (job.status === 'failed') {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              showError(job.message || 'Colab processing failed.');
+            }
+          })
+          .catch(function(err) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            showError('Lost connection to Colab: ' + err.message);
+          });
+        }, 3500);
       }
 
-      // ---- Convert handler ----
+      // ---- Convert handler (Talks to Colab FastAPI) ----
       function doConvert() {
-        var rawUrl = urlInput.value.trim();
+        var rawUrl = normalizeInputUrl(urlInput.value);
         if (!rawUrl) {
           urlInput.focus();
           return;
         }
 
-        // Extract video ID to validate
-        var videoId = extractVideoId(rawUrl);
-        if (!videoId) {
-          videoId = rawUrl;
+        var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || '').trim().replace(/\/+$/, '');
+        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || 'igi1-secret-key').trim();
+
+        if (!apiBase) {
+          apiConfigBar.classList.add('is-open');
+          colabApiUrlInput.focus();
+          showError('Please paste your Google Colab Cloudflare Tunnel URL in the Colab API bar first.');
+          return;
         }
 
-        // Show loading
+        // Determine formats array: ["mp3"], ["mp4"], or ["mp3", "mp4"]
+        var formats = [];
+        if (formatSelect.value === '0') formats = ['mp3'];
+        else if (formatSelect.value === '2') formats = ['mp3', 'mp4'];
+        else formats = ['mp4'];
+
+        var upscaleMode = mp4Quality.value || 'none';
+
         setState('loading');
-        statusText.textContent = 'Preparing your download';
-        progressText.textContent = 'Downloading...';
+        statusText.textContent = 'Submitting to Google Colab...';
+        progressText.textContent = 'Connecting to ' + apiBase;
 
-        // Determine format and quality
-        var isMp3 = formatSelect.value === '0';
-        var format = isMp3 ? 'mp3' : 'mp4';
-        var quality = isMp3 ? mp3Quality.value : mp4Quality.value;
-
-        // Build API URL — replace with your actual API endpoint
-        // The API should accept: url (or id), format, quality
-        var apiBase = window.__API_BASE__ || '/api/convert';
-        var params = new URLSearchParams();
-        params.set('url', rawUrl);
-        params.set('id', videoId);
-        params.set('format', format);
-        params.set('quality', quality);
-
-        // Simulate API call for demo purposes.
-        // Replace the setTimeout block below with a real fetch:
-        //
-        // fetch(apiBase + '?' + params.toString())
-        //   .then(function(res) { return res.json(); })
-        //   .then(function(data) {
-        //     if (data.error) { showError(data.error); return; }
-        //     showResult(data.download_url || data.url, format, quality);
-        //   })
-        //   .catch(function(err) { showError(err.message); });
-        //
-        setTimeout(function() {
-          // Simulated success
-          var qualityLabel = isMp3 ? quality + 'k' : quality + 'p';
-          showResult('#', format.toUpperCase(), qualityLabel);
-        }, 1800);
+        fetch(apiBase + '/api/download', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey
+          },
+          body: JSON.stringify({
+            url: rawUrl,
+            formats: formats,
+            quicktime_mp4: true,
+            upscale_mode: upscaleMode
+          })
+        })
+        .then(function(res) {
+          return res.json().then(function(data) {
+            if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
+            return data;
+          });
+        })
+        .then(function(job) {
+          statusText.textContent = 'Job #' + job.id + ' started';
+          progressText.textContent = job.message || 'Downloading in Colab...';
+          pollColabJob(apiBase, apiKey, job.id);
+        })
+        .catch(function(err) {
+          showError('Could not reach Colab API: ' + err.message);
+        });
       }
 
-      function showResult(downloadUrl, format, qualityLabel) {
+      function showResults(job) {
         setState('result');
+        var items = Array.isArray(job.results) ? job.results : [];
+
+        var listHtml = items.map(function(item) {
+          var badge = item.format ? '[' + escapeHtml(item.format.toUpperCase()) + '] ' : '';
+          return [
+            '<div class="result-item">',
+            '  <div class="result-item-name">' + badge + escapeHtml(item.filename) + '</div>',
+            '  <div class="result-item-links">',
+            '    <a class="pill-btn" href="' + escapeHtml(item.direct_download_link) + '" target="_blank" rel="noopener">Download</a>',
+            '    <a class="pill-btn secondary" href="' + escapeHtml(item.drive_view_link) + '" target="_blank" rel="noopener">Drive View</a>',
+            '  </div>',
+            '</div>'
+          ].join('');
+        }).join('');
+
+        var folderBtn = job.playlist_link
+          ? '<a href="' + escapeHtml(job.playlist_link) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 18px rgba(34,197,94,.25);">Open Playlist Folder</a>'
+          : '';
+
         formResult.innerHTML = [
-          '<p style="color:var(--page-muted);font-size:0.95rem;margin:0 0 8px;">Your ' + format + ' file is ready!</p>',
+          '<p style="color:var(--page-muted);font-size:0.95rem;margin:0 0 6px;">' + escapeHtml(job.message || 'Saved to igi1-project-files/youtube_download!') + '</p>',
+          '<div class="result-list">' + listHtml + '</div>',
           '<div id="result-actions">',
-          '  <a href="' + downloadUrl + '" id="download-link" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 18px rgba(34,197,94,.25);">Download ' + format + ' (' + qualityLabel + ')</a>',
+          folderBtn,
           '  <button id="new-download-btn" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--page-text);font-weight:700;font-size:15px;border:1px solid var(--page-border-soft);cursor:pointer;">New Download</button>',
           '</div>'
         ].join('');
@@ -684,7 +880,7 @@
       function showError(message) {
         setState('result');
         formResult.innerHTML = [
-          '<p style="color:#f87171;font-size:1rem;font-weight:600;margin:0 0 12px;">' + message + '</p>',
+          '<p style="color:#f87171;font-size:1rem;font-weight:600;margin:0 0 12px;">' + escapeHtml(message) + '</p>',
           '<div id="result-actions">',
           '  <button id="retry-btn" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#ef4444,#f59e0b);color:#fff;font-weight:700;font-size:15px;border:none;cursor:pointer;">Try Again</button>',
           '</div>'
@@ -699,13 +895,12 @@
         }
       }
 
-      // ---- Convert button ----
+      // ---- Convert button & Enter key ----
       convertButton.addEventListener('click', function(e) {
         e.preventDefault();
         doConvert();
       });
 
-      // ---- Enter key on URL input triggers convert ----
       urlInput.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
           e.preventDefault();
@@ -714,86 +909,41 @@
       });
 
       // ---- URL PARAMETER AUTO-DOWNLOAD ----
-      // Supports: ?url=... (or ?id=...), ?format=mp3|mp4 (or ?mp3 / ?mp4)
-      // ?quality=320 (for mp3) or ?quality=1080 (for mp4)
-      // Defaults: MP4 1080p if no format specified.
       function autoDownloadFromParams() {
         var search = new URLSearchParams(window.location.search);
-
-        // Accept both ?url= and ?id=
         var rawUrl = search.get('url') || search.get('id') || '';
-        if (!rawUrl) return; // no auto-download
+        if (!rawUrl) return;
 
-        var videoId = extractVideoId(rawUrl);
-        if (!videoId && /^[a-zA-Z0-9_-]{11}$/.test(rawUrl)) {
-          videoId = rawUrl;
-        }
-
-        // Determine format from params
         var formatParam = (search.get('format') || '').toLowerCase();
-        var isMp3 = false;
         if (formatParam === 'mp3' || search.has('mp3')) {
-          isMp3 = true;
-        } else if (formatParam === 'mp4' || search.has('mp4')) {
-          isMp3 = false;
+          formatSelect.value = '0';
+        } else if (formatParam === 'both') {
+          formatSelect.value = '2';
         } else {
-          // Default format: MP4
-          isMp3 = false;
+          formatSelect.value = '1';
         }
-
-        // Set format select
-        formatSelect.value = isMp3 ? '0' : '1';
         updateFormatVisibility();
 
-        // Determine quality
-        var qualityParam = search.get('quality') || search.get('q') || '';
-        if (isMp3) {
-          // Default to highest: 320
-          if (qualityParam) {
-            var q = qualityParam.replace(/[^0-9]/g, '');
-            var opts = Array.from(mp3Quality.options).map(function(o) { return o.value; });
-            if (opts.indexOf(q) !== -1) {
-              mp3Quality.value = q;
-            } else {
-              mp3Quality.value = '320'; // highest fallback
-            }
-          } else {
-            mp3Quality.value = '320'; // highest default
-          }
-        } else {
-          // Default to highest: 1080
-          if (qualityParam) {
-            var q = qualityParam.replace(/[^0-9]/g, '');
-            var opts = Array.from(mp4Quality.options).map(function(o) { return o.value; });
-            if (opts.indexOf(q) !== -1) {
-              mp4Quality.value = q;
-            } else {
-              mp4Quality.value = '1080'; // highest fallback
-            }
-          } else {
-            mp4Quality.value = '1080'; // highest default
+        var qualityParam = (search.get('quality') || search.get('q') || '').toLowerCase();
+        if (qualityParam) {
+          var validUpscale = ['none', '1080p', '4k', '2x', '4x', '720p', 'ai_smooth'];
+          if (validUpscale.indexOf(qualityParam) !== -1) {
+            mp4Quality.value = qualityParam;
           }
         }
 
-        // Set URL input
-        urlInput.value = videoId ? buildUrl(videoId) : rawUrl;
-
-        // Trigger conversion after a short delay (so page settles)
-        setTimeout(function() {
-          doConvert();
-        }, 300);
+        urlInput.value = normalizeInputUrl(rawUrl);
+        setTimeout(doConvert, 300);
       }
 
       // ---- Init ----
+      loadApiConfig();
       if (document.body.classList.contains('dark-mode')) {
         darkModeSwitch.textContent = 'Light Mode ☼';
       } else {
         darkModeSwitch.textContent = 'Dark Mode ☾';
       }
-
-      // Run auto-download if params present
       autoDownloadFromParams();
-
     })();
   </script>
 
