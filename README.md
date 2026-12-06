@@ -1,4 +1,5 @@
 # y2mate
+start-colab [https://colab.research.google.com/drive/1wr9lLOMeW7eueSYO9ika83mFxrL-feXz](https://colab.research.google.com/drive/1wr9lLOMeW7eueSYO9ika83mFxrL-feXz)
 
 Here is a detailed, complete `README.md` tailored specifically to your `y2mate` repository, documenting the full architecture and explaining *why* each component (GitHub Pages frontend, Google Colab compute runtime, Google Drive API v3, FFmpeg fast-remuxing, and Cloudflare Named Tunnels) is required and how they fit together.
 
