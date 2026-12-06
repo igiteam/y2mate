@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>YouTube Video Downloader - Y2Mate</title>
   <meta name="description" content="Y2Mate is a safe, ad-free YouTube video downloader for MP3 audio and MP4 video. Fast online conversion, no registration needed.">
+
+  <!-- ===== FAVICON & APP ICONS (DESKTOP, iOS, ANDROID) ===== -->
+  <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <link rel="shortcut icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Y2Mate">
+  <meta name="theme-color" content="#07070f">
+  <meta name="msapplication-TileImage" content="https://raw.githubusercontent.com/igiteam/y2mate/refs/heads/main/y2mate.png">
+  <meta name="msapplication-TileColor" content="#07070f">
+
   <style>
     /* ===== RESET & BASE ===== */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -554,10 +569,10 @@
 
   <!-- ===== COLAB API BAR ===== -->
   <div id="api-config-bar">
-    <input id="colab-api-url" type="url" placeholder="Colab Tunnel URL (e.g. https://xxxx.trycloudflare.com)">
-    <input id="colab-api-key" type="password" placeholder="API Secret Key (default: igi1-secret-key)">
+    <input id="colab-api-url" type="url" value="https://yt-api.ofpigi.com" placeholder="Colab Tunnel URL (default: https://yt-api.ofpigi.com)">
+    <input id="colab-api-key" type="password" value="igi1-secret-key" placeholder="API Secret Key (default: igi1-secret-key)">
     <button id="save-api-btn" type="button">Save API</button>
-    <span id="api-status-badge" class="missing">Not configured</span>
+    <span id="api-status-badge">Connected: https://yt-api.ofpigi.com</span>
   </div>
 
   <!-- ===== MAIN ===== -->
@@ -620,6 +635,9 @@
     (function() {
       'use strict';
 
+      var DEFAULT_API_URL = 'https://yt-api.ofpigi.com';
+      var DEFAULT_API_KEY = 'igi1-secret-key';
+
       // ---- DOM refs ----
       var darkModeSwitch = document.getElementById('darkModeSwitch');
       var apiSettingsToggle = document.getElementById('apiSettingsToggle');
@@ -652,8 +670,8 @@
         if (paramApi) localStorage.setItem('colab_api_url', paramApi.trim().replace(/\/+$/, ''));
         if (paramKey) localStorage.setItem('colab_api_key', paramKey.trim());
 
-        var savedUrl = localStorage.getItem('colab_api_url') || window.__API_BASE__ || '';
-        var savedKey = localStorage.getItem('colab_api_key') || 'igi1-secret-key';
+        var savedUrl = localStorage.getItem('colab_api_url') || window.__API_BASE__ || DEFAULT_API_URL;
+        var savedKey = localStorage.getItem('colab_api_key') || DEFAULT_API_KEY;
         colabApiUrlInput.value = savedUrl;
         colabApiKeyInput.value = savedKey;
         updateApiBadge(savedUrl);
@@ -678,8 +696,8 @@
       });
 
       saveApiBtn.addEventListener('click', function() {
-        var cleanedUrl = colabApiUrlInput.value.trim().replace(/\/+$/, '');
-        var cleanedKey = colabApiKeyInput.value.trim() || 'igi1-secret-key';
+        var cleanedUrl = colabApiUrlInput.value.trim().replace(/\/+$/, '') || DEFAULT_API_URL;
+        var cleanedKey = colabApiKeyInput.value.trim() || DEFAULT_API_KEY;
         localStorage.setItem('colab_api_url', cleanedUrl);
         localStorage.setItem('colab_api_key', cleanedKey);
         colabApiUrlInput.value = cleanedUrl;
@@ -785,8 +803,8 @@
           return;
         }
 
-        var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || '').trim().replace(/\/+$/, '');
-        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || 'igi1-secret-key').trim();
+        var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || DEFAULT_API_URL).trim().replace(/\/+$/, '');
+        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || DEFAULT_API_KEY).trim();
 
         if (!apiBase) {
           apiConfigBar.classList.add('is-open');
