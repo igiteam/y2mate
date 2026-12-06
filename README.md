@@ -2,6 +2,26 @@
 
 Here is a detailed, complete `README.md` tailored specifically to your `y2mate` repository, documenting the full architecture and explaining *why* each component (GitHub Pages frontend, Google Colab compute runtime, Google Drive API v3, FFmpeg fast-remuxing, and Cloudflare Named Tunnels) is required and how they fit together.
 
+## namecheap dns setup - example domain
+https://ap.www.namecheap.com/domains/domaincontrolpanel/example.com/domain
+dns records such as: 
+- frank.ns.cloudflare.com
+- ulla.ns.cloudflare.com
+
+## cloudflare domain setup - example domain
+https://dash.cloudflare.com/id/example.com
+
+## cloudflare tunnel setup - example id
+https://dash.cloudflare.com/id/tunnels/id/overview
+
+## enter the id to `https://github.com/igiteam/y2mate/blob/main/Google_Drive_MP3_MP4_Downloader_API.ipynb`
+```
+# --- Settings ---
+API_SECRET = "very-secret-key"  # Must match the key in your GitHub Pages UI
+CF_TUNNEL_TOKEN = ""
+PERMANENT_API_URL = "https://yt-api.domain.com"
+```
+
 # Y2Mate — Serverless YouTube to Google Drive Downloader
 
 A lightweight, ad-free web application for converting YouTube videos and playlists into **MP3** audio and **QuickTime-compatible MP4** video, automatically saving files to Google Drive and generating shareable direct-download links.
