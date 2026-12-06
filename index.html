@@ -569,10 +569,10 @@
 
   <!-- ===== COLAB API BAR ===== -->
   <div id="api-config-bar">
-    <input id="colab-api-url" type="url" value="https://yt-api.ofpigi.com" placeholder="Colab Tunnel URL (default: https://yt-api.ofpigi.com)">
-    <input id="colab-api-key" type="password" value="igi1-secret-key" placeholder="API Secret Key (default: igi1-secret-key)">
+    <input id="colab-api-url" type="url" placeholder="Colab Tunnel URL (e.g. https://xxxx.trycloudflare.com)">
+    <input id="colab-api-key" type="password" placeholder="API Secret Key (default: igi1-secret-key)">
     <button id="save-api-btn" type="button">Save API</button>
-    <span id="api-status-badge">Connected: https://yt-api.ofpigi.com</span>
+    <span id="api-status-badge" class="missing">Not configured</span>
   </div>
 
   <!-- ===== MAIN ===== -->
@@ -635,9 +635,6 @@
     (function() {
       'use strict';
 
-      var DEFAULT_API_URL = 'https://yt-api.ofpigi.com';
-      var DEFAULT_API_KEY = 'igi1-secret-key';
-
       // ---- DOM refs ----
       var darkModeSwitch = document.getElementById('darkModeSwitch');
       var apiSettingsToggle = document.getElementById('apiSettingsToggle');
@@ -670,8 +667,8 @@
         if (paramApi) localStorage.setItem('colab_api_url', paramApi.trim().replace(/\/+$/, ''));
         if (paramKey) localStorage.setItem('colab_api_key', paramKey.trim());
 
-        var savedUrl = localStorage.getItem('colab_api_url') || window.__API_BASE__ || DEFAULT_API_URL;
-        var savedKey = localStorage.getItem('colab_api_key') || DEFAULT_API_KEY;
+        var savedUrl = localStorage.getItem('colab_api_url') || window.__API_BASE__ || '';
+        var savedKey = localStorage.getItem('colab_api_key') || 'igi1-secret-key';
         colabApiUrlInput.value = savedUrl;
         colabApiKeyInput.value = savedKey;
         updateApiBadge(savedUrl);
@@ -696,8 +693,8 @@
       });
 
       saveApiBtn.addEventListener('click', function() {
-        var cleanedUrl = colabApiUrlInput.value.trim().replace(/\/+$/, '') || DEFAULT_API_URL;
-        var cleanedKey = colabApiKeyInput.value.trim() || DEFAULT_API_KEY;
+        var cleanedUrl = colabApiUrlInput.value.trim().replace(/\/+$/, '');
+        var cleanedKey = colabApiKeyInput.value.trim() || 'igi1-secret-key';
         localStorage.setItem('colab_api_url', cleanedUrl);
         localStorage.setItem('colab_api_key', cleanedKey);
         colabApiUrlInput.value = cleanedUrl;
@@ -803,8 +800,8 @@
           return;
         }
 
-        var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || DEFAULT_API_URL).trim().replace(/\/+$/, '');
-        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || DEFAULT_API_KEY).trim();
+        var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || '').trim().replace(/\/+$/, '');
+        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || 'igi1-secret-key').trim();
 
         if (!apiBase) {
           apiConfigBar.classList.add('is-open');
