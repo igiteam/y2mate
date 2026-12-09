@@ -294,7 +294,7 @@
       gap: 20px;
     }
 
-    #url, .form-control, input[type="text"], input[type="password"], input[type="email"], textarea, select {
+    #url, .form-control, input[type="text"], input[type="password"], input[type="email"], input[type="url"], textarea, select {
       width: 100%;
       border: 1px solid var(--page-border-soft);
       border-radius: 18px;
@@ -314,8 +314,8 @@
     }
     body:not(.dark-mode) #url, body:not(.dark-mode) .form-control,
     body:not(.dark-mode) input[type="text"], body:not(.dark-mode) input[type="password"],
-    body:not(.dark-mode) input[type="email"], body:not(.dark-mode) textarea,
-    body:not(.dark-mode) select, body:not(.dark-mode) #format,
+    body:not(.dark-mode) input[type="email"], body:not(.dark-mode) input[type="url"],
+    body:not(.dark-mode) textarea, body:not(.dark-mode) select, body:not(.dark-mode) #format,
     body:not(.dark-mode) #mp3-quality, body:not(.dark-mode) #mp4-quality {
       border-color: rgba(15, 23, 42, .12);
       background: #ffffff;
@@ -323,15 +323,15 @@
     }
     body.dark-mode #url, body.dark-mode .form-control, body.dark-mode input[type="text"],
     body.dark-mode input[type="password"], body.dark-mode input[type="email"],
-    body.dark-mode textarea, body.dark-mode select, body.dark-mode #format,
-    body.dark-mode #mp3-quality, body.dark-mode #mp4-quality {
+    body.dark-mode input[type="url"], body.dark-mode textarea, body.dark-mode select,
+    body.dark-mode #format, body.dark-mode #mp3-quality, body.dark-mode #mp4-quality {
       background: var(--page-input);
       color: var(--page-text);
       border-color: var(--page-border-soft);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
     #url:focus, .form-control:focus, input[type="text"]:focus, input[type="password"]:focus,
-    input[type="email"]:focus, textarea:focus, select:focus {
+    input[type="email"]:focus, input[type="url"]:focus, textarea:focus, select:focus {
       outline: none;
       border-color: rgba(34, 197, 94, .45);
       box-shadow: 0 0 0 4px rgba(34, 197, 94, .12);
@@ -404,14 +404,14 @@
       min-width: 160px;
     }
 
-    /* ===== LOADING & RESULT ===== */
+    /* ===== LOADING, PROCESSES, LOGS & RESULT ===== */
     #form-loading, #form-result {
       min-height: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 14px;
       padding: 12px 0;
       text-align: center;
     }
@@ -430,6 +430,43 @@
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
+    }
+
+    .live-panel {
+      width: 100%;
+      max-width: 680px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--page-border-soft);
+      background: var(--page-panel);
+      text-align: left;
+      font-size: 12.5px;
+    }
+    .live-panel-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--page-muted);
+      margin-bottom: 6px;
+    }
+    .live-line {
+      padding: 2px 0;
+      color: var(--page-muted);
+      word-break: break-word;
+    }
+
+    .playlist-prompt {
+      width: 100%;
+      max-width: 680px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--page-border-soft);
+      background: var(--page-panel);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     #result-actions {
@@ -483,6 +520,8 @@
       text-decoration: none;
       color: #fff !important;
       background: linear-gradient(135deg, #22c55e, #16a34a);
+      border: none;
+      cursor: pointer;
     }
     .pill-btn.secondary {
       background: rgba(147, 51, 234, .85);
@@ -564,7 +603,7 @@
       <a href="./">Home</a>
       <p id="apiSettingsToggle" aria-label="Configure Colab API">Colab API ⚙</p>
       <p id="darkModeSwitch" aria-label="Switch to light mode">Light Mode ☼</p>
-      <a href="https://colab.research.google.com/drive/1wr9lLOMeW7eueSYO9ika83mFxrL-feXz" target="_blank" rel="norefferer" id="darkModeSwitch" >Colab</a>
+      <a href="https://colab.research.google.com/drive/1wr9lLOMeW7eueSYO9ika83mFxrL-feXz" target="_blank" rel="noopener noreferrer">Colab</a>
     </div>
   </header>
 
@@ -624,6 +663,14 @@
         <p id="status-text">Connecting to Google Colab</p>
         <p class="progress-message" id="progress">Queuing job...</p>
         <div aria-hidden="true" class="loading-spinner" id="loading-spinner"></div>
+        <div class="live-panel" id="loading-procs">
+          <div class="live-panel-title">Running Processes</div>
+          <div class="live-line">Checking active processes...</div>
+        </div>
+        <div class="live-panel" id="loading-logs">
+          <div class="live-panel-title">Activity Log</div>
+          <div class="live-line">Waiting for job log output...</div>
+        </div>
       </div>
 
       <!-- RESULT STATE -->
@@ -660,8 +707,13 @@
       var formResult = document.getElementById('form-result');
       var statusText = document.getElementById('status-text');
       var progressText = document.getElementById('progress');
+      var loadingProcsEl = document.getElementById('loading-procs');
+      var loadingLogsEl = document.getElementById('loading-logs');
 
       var pollTimer = null;
+      var activeApiBase = '';
+      var activeApiKey = DEFAULT_API_KEY;
+      var autoPlaylistChoice = '';
 
       // ---- Colab API Config Persistence ----
       function loadApiConfig() {
@@ -699,7 +751,10 @@
         }
         fetch(url + '/health')
           .then(function(res) { return res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)); })
-          .then(function() { updateApiBadge(url, true); })
+          .then(function(data) {
+            updateApiBadge(url, true);
+            renderLoadingPanels(data.running_processes || [], []);
+          })
           .catch(function() { updateApiBadge(url, false); });
       }
 
@@ -775,6 +830,89 @@
         return input;
       }
 
+      function renderLoadingPanels(procs, logs) {
+        var pList = Array.isArray(procs) ? procs : [];
+        if (!pList.length) {
+          loadingProcsEl.innerHTML = '<div class="live-panel-title">Running Processes</div><div class="live-line">No active worker processes right now.</div>';
+        } else {
+          loadingProcsEl.innerHTML = '<div class="live-panel-title">Running Processes (' + pList.length + ')</div>' +
+            pList.map(function(p) {
+              if (p.kind === 'job') {
+                var prog = p.progress ? ' (' + escapeHtml(p.progress) + ')' : '';
+                return '<div class="live-line">Job #' + escapeHtml(p.id) + ' [' + escapeHtml(p.status) + ']' + prog + ': ' + escapeHtml(p.step || '') + '</div>';
+              }
+              return '<div class="live-line">PID ' + escapeHtml(String(p.pid)) + ' (' + escapeHtml(p.name) + '): ' + escapeHtml(p.cmd || '') + '</div>';
+            }).join('');
+        }
+
+        var lList = Array.isArray(logs) ? logs : [];
+        if (!lList.length) {
+          loadingLogsEl.innerHTML = '<div class="live-panel-title">Activity Log</div><div class="live-line">Waiting for job log output...</div>';
+        } else {
+          loadingLogsEl.innerHTML = '<div class="live-panel-title">Activity Log</div>' +
+            lList.slice(-8).map(function(l) {
+              return '<div class="live-line">' + escapeHtml(l) + '</div>';
+            }).join('');
+        }
+      }
+
+      function showPlaylistConfirmation(job) {
+        setState('result');
+        var pInfo = job.playlist_info || {};
+        var cnt = pInfo.count || (Array.isArray(pInfo.items) ? pInfo.items.length : 0);
+        var activeId = job.job_id || job.id;
+
+        formResult.innerHTML = [
+          '<div class="playlist-prompt">',
+          '  <h3>Playlist Detected: ' + escapeHtml(pInfo.title || 'YouTube Playlist') + ' (' + escapeHtml(String(cnt)) + ' items)</h3>',
+          '  <p style="font-size:13.5px;margin:0;">Do you want to download the whole playlist or only the single video?</p>',
+          '  <div id="result-actions">',
+          '    <button id="dl-all-btn" class="pill-btn" type="button">Download Whole Playlist (' + escapeHtml(String(cnt)) + ')</button>',
+          '    <button id="dl-single-btn" class="pill-btn secondary" type="button">Single Video Only</button>',
+          '    <button id="cancel-pl-btn" style="display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--page-text);font-weight:700;font-size:13px;border:1px solid var(--page-border-soft);cursor:pointer;" type="button">Cancel</button>',
+          '  </div>',
+          '</div>'
+        ].join('');
+
+        document.getElementById('dl-all-btn').addEventListener('click', function() {
+          sendPlaylistChoice(activeId, 'all');
+        });
+        document.getElementById('dl-single-btn').addEventListener('click', function() {
+          sendPlaylistChoice(activeId, 'single');
+        });
+        document.getElementById('cancel-pl-btn').addEventListener('click', function() {
+          setState('idle');
+          formResult.innerHTML = '';
+        });
+      }
+
+      function sendPlaylistChoice(jobId, action) {
+        setState('loading');
+        statusText.textContent = 'Job #' + jobId + ' (' + action.toUpperCase() + ')';
+        progressText.textContent = action === 'all' ? 'Starting full playlist download...' : 'Starting single video download...';
+
+        fetch(activeApiBase + '/api/jobs/' + encodeURIComponent(jobId) + '/playlist', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': activeApiKey
+          },
+          body: JSON.stringify({ action: action })
+        })
+        .then(function(res) {
+          return res.json().then(function(data) {
+            if (!res.ok) throw new Error(data.detail || ('HTTP ' + res.status));
+            return data;
+          });
+        })
+        .then(function() {
+          pollColabJob(activeApiBase, activeApiKey, jobId);
+        })
+        .catch(function(err) {
+          showError('Playlist confirmation failed: ' + err.message);
+        });
+      }
+
       // ---- Poll Colab Job Status ----
       function pollColabJob(apiBase, apiKey, jobId) {
         if (pollTimer) clearInterval(pollTimer);
@@ -795,8 +933,19 @@
             var fileNote = job.current_file ? ' — ' + job.current_file : '';
             statusText.textContent = 'Job #' + activeId + ' (' + String(job.status || '').toUpperCase() + ')' + counter;
             progressText.textContent = (job.step || 'Processing in Google Colab...') + fileNote;
+            renderLoadingPanels(job.running_processes || [], job.logs || []);
 
-            if (job.status === 'completed') {
+            if (job.status === 'playlist_confirm') {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              if (autoPlaylistChoice === 'all' || autoPlaylistChoice === 'single') {
+                var chosen = autoPlaylistChoice;
+                autoPlaylistChoice = '';
+                sendPlaylistChoice(activeId, chosen);
+              } else {
+                showPlaylistConfirmation(job);
+              }
+            } else if (job.status === 'completed') {
               clearInterval(pollTimer);
               pollTimer = null;
               showResults(job);
@@ -824,6 +973,8 @@
 
         var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || '').trim().replace(/\/+$/, '');
         var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || DEFAULT_API_KEY).trim();
+        activeApiBase = apiBase;
+        activeApiKey = apiKey;
 
         if (!apiBase) {
           apiConfigBar.classList.add('is-open');
@@ -832,17 +983,19 @@
           return;
         }
 
-        // Determine formats array: ["mp3"], ["mp4"], or ["mp3", "mp4"]
         var formats = [];
         if (formatSelect.value === '0') formats = ['mp3'];
         else if (formatSelect.value === '2') formats = ['mp3', 'mp4'];
         else formats = ['mp4'];
 
         var upscaleMode = mp4Quality.value || 'none';
+        var mp3Bitrate = mp3Quality.value || '320';
 
         setState('loading');
         statusText.textContent = 'Submitting to Google Colab...';
         progressText.textContent = 'Connecting to ' + apiBase;
+        renderLoadingPanels([], ['Submitting ' + rawUrl + ' (' + formats.join(', ') + ')']);
+        pingHealth(apiBase);
 
         fetch(apiBase + '/api/jobs', {
           method: 'POST',
@@ -856,10 +1009,13 @@
             drive_subpath: DEFAULT_DRIVE_SUBPATH,
             quicktime_mp4: true,
             upscale_mode: upscaleMode,
+            mp3_bitrate: mp3Bitrate,
             number_playlist_items: true,
             set_public_share: true,
             skip_existing: false,
-            delay_seconds: 1.0
+            delay_seconds: 1.0,
+            playlist_confirmed: false,
+            single_only: false
           })
         })
         .then(function(res) {
@@ -872,6 +1028,7 @@
           var activeId = job.job_id || job.id;
           statusText.textContent = 'Job #' + activeId + ' started';
           progressText.textContent = job.step || 'Downloading in Colab...';
+          renderLoadingPanels(job.running_processes || [], job.logs || []);
           pollColabJob(apiBase, apiKey, activeId);
         })
         .catch(function(err) {
@@ -890,7 +1047,7 @@
           var badge = item.format ? '[' + escapeHtml(item.format.toUpperCase()) + '] ' : '';
           return [
             '<div class="result-item">',
-            '  <div class="result-item-name">' + badge + escapeHtml(item.filename) + '</div>',
+            '  <div class="result-item-name">✓ ' + badge + escapeHtml(item.filename) + '</div>',
             '  <div class="result-item-links">',
             '    <a class="pill-btn" href="' + escapeHtml(item.direct_download_link) + '" target="_blank" rel="noopener">Download</a>',
             '    <a class="pill-btn secondary" href="' + escapeHtml(item.drive_view_link) + '" target="_blank" rel="noopener">Drive View</a>',
@@ -903,9 +1060,16 @@
           ? '<a href="' + escapeHtml(playlistLink) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 18px rgba(34,197,94,.25);">Open Drive Folder</a>'
           : '';
 
+        var logsPanelHtml = Array.isArray(job.logs) && job.logs.length
+          ? '<div class="live-panel"><div class="live-panel-title">Completed Log</div>' +
+            job.logs.slice(-8).map(function(l) { return '<div class="live-line">' + escapeHtml(l) + '</div>'; }).join('') +
+            '</div>'
+          : '';
+
         formResult.innerHTML = [
           '<p style="color:var(--page-muted);font-size:0.95rem;margin:0 0 6px;">' + escapeHtml(job.step || ('Saved to ' + DEFAULT_DRIVE_SUBPATH + '!')) + '</p>',
           '<div class="result-list">' + listHtml + '</div>',
+          logsPanelHtml,
           '<div id="result-actions">',
           folderBtn,
           '  <button id="new-download-btn" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--page-text);font-weight:700;font-size:15px;border:1px solid var(--page-border-soft);cursor:pointer;">New Download</button>',
@@ -963,23 +1127,42 @@
         var formatParam = (search.get('format') || '').toLowerCase();
         if (formatParam === 'mp3' || search.has('mp3')) {
           formatSelect.value = '0';
-        } else if (formatParam === 'both') {
+        } else if (formatParam === 'both' || search.has('both')) {
           formatSelect.value = '2';
-        } else {
+        } else if (formatParam === 'mp4' || search.has('mp4')) {
           formatSelect.value = '1';
         }
         updateFormatVisibility();
 
         var qualityParam = (search.get('quality') || search.get('q') || '').toLowerCase();
         if (qualityParam) {
+          var validBitrates = ['320', '256', '192', '128', '96', '64'];
           var validUpscale = ['none', '1080p', '4k', '2x', '4x', '720p', 'ai_smooth'];
+          if (validBitrates.indexOf(qualityParam) !== -1) {
+            mp3Quality.value = qualityParam;
+          }
           if (validUpscale.indexOf(qualityParam) !== -1) {
             mp4Quality.value = qualityParam;
           }
         }
 
+        var plParam = (search.get('playlist') || '').toLowerCase();
+        if (plParam === 'all' || plParam === 'single') {
+          autoPlaylistChoice = plParam;
+        }
+
         urlInput.value = normalizeInputUrl(rawUrl);
-        setTimeout(doConvert, 300);
+
+        var shouldAuto =
+          search.has('auto') ||
+          search.has('autodownload') ||
+          search.has('start') ||
+          ['1', 'true', 'yes'].indexOf((search.get('auto') || '').toLowerCase()) !== -1 ||
+          ['1', 'true', 'yes'].indexOf((search.get('autodownload') || '').toLowerCase()) !== -1;
+
+        if (shouldAuto) {
+          setTimeout(doConvert, 300);
+        }
       }
 
       // ---- Init ----
