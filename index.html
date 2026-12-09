@@ -569,8 +569,8 @@
 
   <!-- ===== COLAB API BAR ===== -->
   <div id="api-config-bar">
-    <input id="colab-api-url" type="url" placeholder="Colab Tunnel URL (e.g. https://xxxx.trycloudflare.com)">
-    <input id="colab-api-key" type="password" placeholder="API Secret Key (default: igi1-secret-key)">
+    <input id="colab-api-url" type="url" placeholder="Colab Tunnel URL (e.g. https://y2mate-api.ofpigi.com)">
+    <input id="colab-api-key" type="password" placeholder="API Secret Key (default: igiteam)">
     <button id="save-api-btn" type="button">Save API</button>
     <span id="api-status-badge" class="missing">Not configured</span>
   </div>
@@ -635,6 +635,9 @@
     (function() {
       'use strict';
 
+      var DEFAULT_API_KEY = 'igiteam';
+      var DEFAULT_DRIVE_SUBPATH = 'igiteam/youtube_download';
+
       // ---- DOM refs ----
       var darkModeSwitch = document.getElementById('darkModeSwitch');
       var apiSettingsToggle = document.getElementById('apiSettingsToggle');
@@ -668,7 +671,7 @@
         if (paramKey) localStorage.setItem('colab_api_key', paramKey.trim());
 
         var savedUrl = localStorage.getItem('colab_api_url') || window.__API_BASE__ || '';
-        var savedKey = localStorage.getItem('colab_api_key') || 'igi1-secret-key';
+        var savedKey = localStorage.getItem('colab_api_key') || DEFAULT_API_KEY;
         colabApiUrlInput.value = savedUrl;
         colabApiKeyInput.value = savedKey;
         updateApiBadge(savedUrl);
@@ -678,14 +681,25 @@
         }
       }
 
-      function updateApiBadge(url) {
+      function updateApiBadge(url, healthy) {
         if (url) {
-          apiStatusBadge.textContent = 'Connected: ' + url;
-          apiStatusBadge.classList.remove('missing');
+          apiStatusBadge.textContent = (healthy === false ? 'Offline: ' : 'Connected: ') + url;
+          apiStatusBadge.classList.toggle('missing', healthy === false);
         } else {
           apiStatusBadge.textContent = 'Paste Colab Tunnel URL above';
           apiStatusBadge.classList.add('missing');
         }
+      }
+
+      function pingHealth(url) {
+        if (!url) {
+          updateApiBadge('', false);
+          return;
+        }
+        fetch(url + '/health')
+          .then(function(res) { return res.ok ? res.json() : Promise.reject(new Error('HTTP ' + res.status)); })
+          .then(function() { updateApiBadge(url, true); })
+          .catch(function() { updateApiBadge(url, false); });
       }
 
       apiSettingsToggle.addEventListener('click', function() {
@@ -694,12 +708,14 @@
 
       saveApiBtn.addEventListener('click', function() {
         var cleanedUrl = colabApiUrlInput.value.trim().replace(/\/+$/, '');
-        var cleanedKey = colabApiKeyInput.value.trim() || 'igi1-secret-key';
+        var cleanedKey = colabApiKeyInput.value.trim() || DEFAULT_API_KEY;
         localStorage.setItem('colab_api_url', cleanedUrl);
         localStorage.setItem('colab_api_key', cleanedKey);
         colabApiUrlInput.value = cleanedUrl;
+        colabApiKeyInput.value = cleanedKey;
         updateApiBadge(cleanedUrl);
         if (cleanedUrl) {
+          pingHealth(cleanedUrl);
           apiConfigBar.classList.remove('is-open');
         }
       });
@@ -763,7 +779,7 @@
         if (pollTimer) clearInterval(pollTimer);
 
         pollTimer = setInterval(function() {
-          fetch(apiBase + '/api/status/' + encodeURIComponent(jobId), {
+          fetch(apiBase + '/api/jobs/' + encodeURIComponent(jobId), {
             headers: { 'x-api-key': apiKey }
           })
           .then(function(res) {
@@ -771,8 +787,13 @@
             return res.json();
           })
           .then(function(job) {
-            statusText.textContent = 'Job #' + job.id + ' (' + job.status.toUpperCase() + ')';
-            progressText.textContent = job.message || 'Processing in Google Colab...';
+            var activeId = job.job_id || jobId;
+            var counter = (job.total_files > 0 && job.file_index > 0)
+              ? ' [' + job.file_index + '/' + job.total_files + ']'
+              : '';
+            var fileNote = job.current_file ? ' — ' + job.current_file : '';
+            statusText.textContent = 'Job #' + activeId + ' (' + String(job.status || '').toUpperCase() + ')' + counter;
+            progressText.textContent = (job.step || 'Processing in Google Colab...') + fileNote;
 
             if (job.status === 'completed') {
               clearInterval(pollTimer);
@@ -781,7 +802,7 @@
             } else if (job.status === 'failed') {
               clearInterval(pollTimer);
               pollTimer = null;
-              showError(job.message || 'Colab processing failed.');
+              showError(job.error || job.step || 'Colab processing failed.');
             }
           })
           .catch(function(err) {
@@ -789,7 +810,7 @@
             pollTimer = null;
             showError('Lost connection to Colab: ' + err.message);
           });
-        }, 3500);
+        }, 2500);
       }
 
       // ---- Convert handler (Talks to Colab FastAPI) ----
@@ -801,7 +822,7 @@
         }
 
         var apiBase = (colabApiUrlInput.value || localStorage.getItem('colab_api_url') || '').trim().replace(/\/+$/, '');
-        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || 'igi1-secret-key').trim();
+        var apiKey = (colabApiKeyInput.value || localStorage.getItem('colab_api_key') || DEFAULT_API_KEY).trim();
 
         if (!apiBase) {
           apiConfigBar.classList.add('is-open');
@@ -822,17 +843,22 @@
         statusText.textContent = 'Submitting to Google Colab...';
         progressText.textContent = 'Connecting to ' + apiBase;
 
-        fetch(apiBase + '/api/download', {
+        fetch(apiBase + '/api/jobs', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'x-api-key': apiKey
           },
           body: JSON.stringify({
-            url: rawUrl,
+            urls: [rawUrl],
             formats: formats,
+            drive_subpath: DEFAULT_DRIVE_SUBPATH,
             quicktime_mp4: true,
-            upscale_mode: upscaleMode
+            upscale_mode: upscaleMode,
+            number_playlist_items: true,
+            set_public_share: true,
+            skip_existing: false,
+            delay_seconds: 1.0
           })
         })
         .then(function(res) {
@@ -842,9 +868,10 @@
           });
         })
         .then(function(job) {
-          statusText.textContent = 'Job #' + job.id + ' started';
-          progressText.textContent = job.message || 'Downloading in Colab...';
-          pollColabJob(apiBase, apiKey, job.id);
+          var activeId = job.job_id || job.id;
+          statusText.textContent = 'Job #' + activeId + ' started';
+          progressText.textContent = job.step || 'Downloading in Colab...';
+          pollColabJob(apiBase, apiKey, activeId);
         })
         .catch(function(err) {
           showError('Could not reach Colab API: ' + err.message);
@@ -854,6 +881,9 @@
       function showResults(job) {
         setState('result');
         var items = Array.isArray(job.results) ? job.results : [];
+        var folders = Array.isArray(job.completed_folders) ? job.completed_folders : [];
+        var firstFolderWithLink = folders.find(function(f) { return f && f.drive_link; });
+        var playlistLink = job.playlist_link || (firstFolderWithLink ? firstFolderWithLink.drive_link : '');
 
         var listHtml = items.map(function(item) {
           var badge = item.format ? '[' + escapeHtml(item.format.toUpperCase()) + '] ' : '';
@@ -868,12 +898,12 @@
           ].join('');
         }).join('');
 
-        var folderBtn = job.playlist_link
-          ? '<a href="' + escapeHtml(job.playlist_link) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 18px rgba(34,197,94,.25);">Open Playlist Folder</a>'
+        var folderBtn = playlistLink
+          ? '<a href="' + escapeHtml(playlistLink) + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:14px 22px;border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 8px 18px rgba(34,197,94,.25);">Open Drive Folder</a>'
           : '';
 
         formResult.innerHTML = [
-          '<p style="color:var(--page-muted);font-size:0.95rem;margin:0 0 6px;">' + escapeHtml(job.message || 'Saved to igi1-project-files/youtube_download!') + '</p>',
+          '<p style="color:var(--page-muted);font-size:0.95rem;margin:0 0 6px;">' + escapeHtml(job.step || ('Saved to ' + DEFAULT_DRIVE_SUBPATH + '!')) + '</p>',
           '<div class="result-list">' + listHtml + '</div>',
           '<div id="result-actions">',
           folderBtn,
@@ -953,6 +983,9 @@
 
       // ---- Init ----
       loadApiConfig();
+      if (colabApiUrlInput.value) {
+        pingHealth(colabApiUrlInput.value);
+      }
       if (document.body.classList.contains('dark-mode')) {
         darkModeSwitch.textContent = 'Light Mode ☼';
       } else {
